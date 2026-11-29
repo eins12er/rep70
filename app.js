@@ -9,7 +9,7 @@
 
 const STORAGE_KEY = 'trainings-logbuch-v1';
 // Versionsnummer: bei jeder veröffentlichten Änderung erhöhen (auch CACHE in sw.js)
-const APP_VERSION = '1.1.2';
+const APP_VERSION = '1.2.0';
 const APP_DATE = '2026-11-29';
 // Impressum (Offenlegung § 25 MedienG) – leere Felder werden nicht angezeigt
 const IMPRESSUM = {
