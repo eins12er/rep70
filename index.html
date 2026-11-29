@@ -189,7 +189,7 @@
           <button type="submit" class="btn primary">Hinzufügen</button>
         </form>
         <p class="feedback" id="loc-feedback"></p>
-        <p class="muted">Bestleistungen werden je Ort getrennt geführt. Ein Ort lässt sich nur entfernen, solange er keine Bestleistungen hat.</p>
+        <p class="muted">Bestleistungen werden je Ort getrennt geführt. ✎ benennt einen Ort um, ✕ löscht ihn – samt seinen Bestleistungen (mit Rückfrage). Ein Ort bleibt immer bestehen.</p>
       </div>
 
       <div class="card">
@@ -204,8 +204,29 @@
         </div>
         <p id="data-info" class="muted"></p>
       </div>
+
+      <div class="card about" id="about">
+        <h2>Über Rep 70</h2>
+        <p>Version <strong class="app-version"></strong> · Stand <span id="app-date"></span></p>
+
+        <h3 id="impressum">Impressum</h3>
+        <p>Offenlegung gemäß § 25 Mediengesetz (Österreich)</p>
+        <div id="impressum-data"></div>
+        <p class="muted">Privates, nicht-kommerzielles Projekt. Inhalte ohne Gewähr; die App ersetzt keine
+          Trainings- oder ärztliche Beratung.</p>
+
+        <h3>Datenschutz</h3>
+        <p class="muted">Rep 70 speichert alle Eingaben ausschließlich lokal auf deinem Gerät (im Browser-Speicher).
+          Es werden keine Daten an den Betreiber übertragen, keine Cookies gesetzt und keine Analyse- oder
+          Tracking-Dienste verwendet. Die Web-Version wird über GitHub Pages bereitgestellt; dabei verarbeitet
+          GitHub technisch notwendige Zugriffsdaten (z. B. IP-Adresse), siehe Datenschutzerklärung von GitHub.</p>
+      </div>
     </section>
   </main>
+
+  <footer class="app-footer">
+    Rep 70 · Version <span class="app-version"></span> · <a href="#impressum" id="footer-impressum">Impressum</a>
+  </footer>
 
   <template id="card-template">
     <article class="card entry">

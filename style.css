@@ -22,7 +22,8 @@
   --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 6px 20px rgba(16, 24, 40, .06);
   --shadow-hover: 0 2px 4px rgba(16, 24, 40, .06), 0 12px 32px rgba(16, 24, 40, .10);
   --cat-unterkoerper: #1f9d55;
-  --cat-oberkoerper: #3b82f6;
+  --cat-brust: #3b82f6;
+  --cat-ruecken: #db2777;
   --cat-oberarme: #f97316;
   --cat-schultern: #8b5cf6;
   color-scheme: light;
@@ -173,7 +174,8 @@ input:focus, select:focus { outline: none; border-color: var(--accent); box-shad
   background: var(--muted);
 }
 .entry:has(.cat-unterkoerper)::before { background: var(--cat-unterkoerper); }
-.entry:has(.cat-oberkoerper)::before  { background: var(--cat-oberkoerper); }
+.entry:has(.cat-brust)::before       { background: var(--cat-brust); }
+.entry:has(.cat-ruecken)::before     { background: var(--cat-ruecken); }
 .entry:has(.cat-oberarme)::before     { background: var(--cat-oberarme); }
 .entry:has(.cat-schultern)::before    { background: var(--cat-schultern); }
 .entry:hover { box-shadow: var(--shadow-hover); transform: translateY(-1px); }
@@ -205,7 +207,8 @@ table.sets td:last-child { text-align: right; width: 40px; }
   color: #fff; background: var(--muted);
 }
 .badge.cat-unterkoerper { background: var(--cat-unterkoerper); }
-.badge.cat-oberkoerper  { background: var(--cat-oberkoerper); }
+.badge.cat-brust        { background: var(--cat-brust); }
+.badge.cat-ruecken      { background: var(--cat-ruecken); }
 .badge.cat-oberarme     { background: var(--cat-oberarme); }
 .badge.cat-schultern    { background: var(--cat-schultern); }
 .summary .badge { margin: 0 4px 0 0; }
@@ -297,7 +300,8 @@ table.sets td:last-child { text-align: right; width: 40px; }
 .cat-filter { margin: 0 0 14px; }
 .cat-filter .range-btn { --c: var(--accent); }
 .cat-filter .range-btn.cat-unterkoerper { --c: var(--cat-unterkoerper); }
-.cat-filter .range-btn.cat-oberkoerper  { --c: var(--cat-oberkoerper); }
+.cat-filter .range-btn.cat-brust        { --c: var(--cat-brust); }
+.cat-filter .range-btn.cat-ruecken      { --c: var(--cat-ruecken); }
 .cat-filter .range-btn.cat-schultern    { --c: var(--cat-schultern); }
 .cat-filter .range-btn.cat-oberarme     { --c: var(--cat-oberarme); }
 .cat-filter .range-btn.active { color: #fff; background: var(--c); border-color: var(--c); box-shadow: none; }
@@ -336,6 +340,19 @@ table.sets td:last-child { text-align: right; width: 40px; }
   .add-set input { width: 100%; }
   .add-set .field { flex: 1 1 30%; }
   .add-set .btn { flex: 1 1 100%; justify-content: center; }
+}
+/* Über / Impressum / Fußzeile */
+.about { scroll-margin-top: 150px; } /* nicht unter dem Kopfbereich verstecken */
+.about h3 { margin: 18px 0 6px; font-size: 1rem; }
+.about p { margin: 4px 0; }
+.imp { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 8px 0; }
+.imp dt { color: var(--muted); font-weight: 600; }
+.imp dd { margin: 0; }
+.app-footer { text-align: center; font-size: .8rem; color: var(--muted); padding: 0 16px 28px; margin-top: -20px; }
+.app-footer a { color: inherit; }
+.app-footer a:hover { color: var(--accent); }
+@media (max-width: 640px) {
+  .app-footer { padding-bottom: calc(84px + env(safe-area-inset-bottom)); margin-top: -70px; }
 }
 /* Tabs: am PC Text, am Handy feste Leiste unten mit Symbol + Kurzname (wie eine App) */
 .tab-ico, .tab-short { display: none; }

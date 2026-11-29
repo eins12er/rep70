@@ -8,7 +8,23 @@
    ========================================================================= */
 
 const STORAGE_KEY = 'trainings-logbuch-v1';
-const CATEGORIES = ['Unterkörper', 'Oberkörper', 'Schultern', 'Oberarme'];
+// Versionsnummer: bei jeder veröffentlichten Änderung erhöhen (auch CACHE in sw.js)
+const APP_VERSION = '1.1.1';
+const APP_DATE = '2026-11-29';
+// Impressum (Offenlegung § 25 MedienG) – leere Felder werden nicht angezeigt
+const IMPRESSUM = {
+  name: 'Andreas Lorber',
+  ort: '8402 Werndorf, Österreich',
+  kontakt: 'eins12er@gmail.com',
+};
+const CATEGORIES = ['Unterkörper', 'Brust', 'Rücken', 'Schultern', 'Oberarme'];
+// Früherer Bereich „Oberkörper“ wurde in Brust und Rücken aufgeteilt – Zuordnung nach Namen.
+// Passt keine Regel, landet die Übung unter „Ohne Bereich“ und kann im Tab Übungen zugeordnet werden.
+const SPLIT_OBERKOERPER = [
+  [/lat|ruder|row|klimmz|pull|(^|[^d])r(ü|ue)cken|hyperext|kreuzh|t-bar|shrug/i, 'Rücken'], // „rücken“, aber nicht „drücken“
+  [/bank|brust|butterfly|fliege|dips|liegest|chest|press|drück|drueck|cross|pec/i, 'Brust'],
+];
+const splitOberkoerper = name => (SPLIT_OBERKOERPER.find(([re]) => re.test(name)) || [, ''])[1];
 const LOCATIONS = ['Feldbach', 'Lieboch']; // Standard-Orte; weitere können hinzugefügt werden (db.locations)
 const NEW_LOCATION = '__new__';
 // Feste Bereichs-Zuordnung nach Namen – gilt immer, auch für neu angelegte Varianten
@@ -18,7 +34,8 @@ const CATEGORY_RULES = [
 const DEFAULT_TARGET = 70;
 const DEFAULT_EXERCISES = {
   'Unterkörper': ['Kniebeuge', 'Kreuzheben', 'Beinpresse', 'Ausfallschritte', 'Beinstrecker', 'Beinbeuger', 'Wadenheben', 'Hip Thrust'],
-  'Oberkörper': ['Bankdrücken', 'Schrägbankdrücken', 'Klimmzüge', 'Latzug', 'Rudern', 'Butterfly', 'Dips'],
+  'Brust': ['Bankdrücken', 'Schrägbankdrücken', 'Negativ-Bankdrücken', 'Butterfly', 'Fliegende', 'Kabelzug-Crossover', 'Dips', 'Brustpresse'],
+  'Rücken': ['Klimmzüge', 'Latzug', 'Rudern', 'Rudern am Kabel', 'Langhantelrudern', 'Einarmiges Kurzhantelrudern', 'Hyperextensions', 'Pullover'],
   'Schultern': ['Schulterdrücken', 'Seitheben', 'Frontheben', 'Reverse Butterfly', 'Face Pulls', 'Arnold Press', 'Aufrechtes Rudern', 'Schulterheben (Shrugs)'],
   'Oberarme': ['Bizepscurls', 'Hammercurls', 'Konzentrationscurls', 'Trizepsdrücken am Kabel', 'French Press', 'Trizeps-Kickbacks'],
 };
@@ -74,6 +91,12 @@ function migrate(data) {
   // Orte aus vorhandenen Bestleistungen ergänzen, mindestens ein Ort
   out.records.forEach(r => { if (r.location && !out.locations.includes(r.location)) out.locations.push(r.location); });
   if (!out.locations.length) out.locations = [...LOCATIONS];
+  // Alter Bereich „Oberkörper“ → Brust / Rücken (bzw. ohne Bereich, wenn unklar)
+  Object.keys(out.exercises).forEach(n => {
+    if (out.exercises[n] === 'Oberkörper') out.exercises[n] = splitOberkoerper(n);
+  });
+  if (!CATEGORIES.includes(out.bestCategory)) out.bestCategory = '';
+  if (!CATEGORIES.includes(out.historyCategory)) out.historyCategory = '';
   // Feste Zuordnungen anwenden (z. B. alle Beinbeuger-Übungen → Unterkörper)
   const names = new Set([...Object.keys(out.exercises), ...out.records.map(r => r.exercise)]);
   names.forEach(n => {
@@ -270,7 +293,7 @@ function motivation(reps) {
   return step >= 0 ? MOTIVATION[step] : '';
 }
 
-// Bereichs-Auswahl: Alle | Unterkörper | Oberkörper | Schultern | Oberarme (mit Anzahl)
+// Bereichs-Auswahl: Alle | Unterkörper | Brust | Rücken | Schultern | Oberarme (mit Anzahl)
 function renderCatChips(el, names, sel) {
   const count = c => c ? names.filter(n => categoryOf(n) === c).length : names.length;
   el.innerHTML = ['', ...CATEGORIES].map(c =>
@@ -306,7 +329,7 @@ function renderBest() {
     if (!group.length) return;
     const h = document.createElement('h3');
     h.className = 'group-title';
-    h.textContent = cat || 'Ohne Bereich';
+    h.textContent = cat || 'Ohne Bereich – im Tab Übungen zuordnen';
     list.appendChild(h);
 
     group.forEach(name => {
@@ -424,7 +447,7 @@ function progressTag(r) {
 /* ---------- Übungen: alle Stufen je Ort, bearbeiten/löschen ---------- */
 const exerciseSelect = $('#exercise-select');
 const exerciseCategory = $('#exercise-category');
-exerciseCategory.innerHTML = CATEGORIES.map(c => `<option>${c}</option>`).join('');
+exerciseCategory.innerHTML = '<option value="" disabled>– Bereich wählen –</option>' + CATEGORIES.map(c => `<option>${c}</option>`).join('');
 exerciseSelect.addEventListener('change', renderExerciseDetail);
 exerciseCategory.addEventListener('change', () => {
   if (!exerciseSelect.value) return;
@@ -471,7 +494,7 @@ function renderExerciseDetail() {
   exerciseCategory.disabled = !name;
   $('#exercise-rename').disabled = !name;
   if (!name) { out.innerHTML = ''; return; }
-  exerciseCategory.value = categoryOf(name) || CATEGORIES[0];
+  exerciseCategory.value = categoryOf(name) || '';
 
   out.innerHTML = db.locations.map(loc => {
     const recs = recordsFor(name, loc);
@@ -784,8 +807,18 @@ $('#loc-list').addEventListener('click', ev => {
     if (db.lastLocation === loc) db.lastLocation = name;
   } else {
     if (db.locations.length <= 1) return;
-    if (!confirm(`Ort „${loc}“ entfernen?`)) return;
+    const n = db.records.filter(r => r.location === loc).length;
+    const msg = n
+      ? `Ort „${loc}“ löschen?
+
+Dabei werden auch alle ${n} Bestleistung${n === 1 ? '' : 'en'} an diesem Ort gelöscht. Das lässt sich nicht rückgängig machen – exportiere vorher eine Sicherung, wenn du sie behalten willst.`
+      : `Ort „${loc}“ löschen?`;
+    if (!confirm(msg)) return;
+    // Sicherheitskopie des Stands vor dem Löschen (eine, wird jeweils überschrieben)
+    if (n) localStorage.setItem(STORAGE_KEY + '-vor-ort-loeschen', JSON.stringify(db));
+    db.records = db.records.filter(r => r.location !== loc);
     db.locations = db.locations.filter(l => l !== loc);
+    $('#loc-feedback').textContent = `„${loc}“ gelöscht${n ? ` (mit ${n} Bestleistung${n === 1 ? '' : 'en'})` : ''}.`;
     if (db.lastLocation === loc) db.lastLocation = db.locations[0];
   }
   save(); fillLocationSelects(); renderData();
@@ -794,10 +827,10 @@ $('#loc-list').addEventListener('click', ev => {
 function renderData() {
   $('#loc-list').innerHTML = db.locations.map(l => {
     const n = db.records.filter(r => r.location === l).length;
-    const canDel = !n && db.locations.length > 1;
+    const canDel = db.locations.length > 1; // mindestens ein Ort bleibt
     return `<li><span>📍 ${escapeHtml(l)} <span class="muted">· ${n} Bestleistung${n === 1 ? '' : 'en'}</span></span>
       <span><button class="icon-btn" data-loc="${escapeHtml(l)}" data-act="rename" title="Umbenennen">✎</button>
-      ${canDel ? `<button class="icon-btn danger" data-loc="${escapeHtml(l)}" data-act="del" title="Ort entfernen">✕</button>` : ''}</span></li>`;
+      ${canDel ? `<button class="icon-btn danger" data-loc="${escapeHtml(l)}" data-act="del" title="Ort löschen">✕</button>` : ''}</span></li>`;
   }).join('');
   $('#data-info').textContent = `Gespeichert: ${allExercises().length} Übungen, ${db.records.length} Bestleistungen, ${db.bodyweight.length} Gewichtseinträge. `
     + (db.lastExport ? `Letzte Sicherung: ${fmtDate(db.lastExport)}.` : 'Noch keine Sicherung exportiert.');
@@ -833,6 +866,21 @@ function render() {
   if (active === 'daten') renderData();
   refreshDates();
 }
+
+/* ---------- Version & Impressum ---------- */
+document.querySelectorAll('.app-version').forEach(e => { e.textContent = APP_VERSION; });
+$('#app-date').textContent = fmtDate(APP_DATE);
+{
+  const rows = [['Medieninhaber', IMPRESSUM.name], ['Ort', IMPRESSUM.ort], ['Kontakt', IMPRESSUM.kontakt]].filter(([, v]) => v);
+  $('#impressum-data').innerHTML = rows.length
+    ? '<dl class="imp">' + rows.map(([k, v]) => `<dt>${k}</dt><dd>${v.includes('@') ? `<a href="mailto:${escapeHtml(v)}">${escapeHtml(v)}</a>` : escapeHtml(v)}</dd>`).join('') + '</dl>'
+    : '<p class="muted">– Angaben folgen –</p>';
+}
+$('#footer-impressum').addEventListener('click', ev => {
+  ev.preventDefault();
+  showView('daten');
+  $('#about').scrollIntoView({ block: 'start' }); // Ansicht ist schon aufgebaut → direkt springen
+});
 
 save(); // gespeicherten Stand ggf. ins neue Format überführen
 render();
