@@ -9,7 +9,7 @@
 
 const STORAGE_KEY = 'trainings-logbuch-v1';
 // Versionsnummer: bei jeder veröffentlichten Änderung erhöhen (auch CACHE in sw.js)
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.1.2';
 const APP_DATE = '2026-11-29';
 // Impressum (Offenlegung § 25 MedienG) – leere Felder werden nicht angezeigt
 const IMPRESSUM = {
@@ -430,8 +430,9 @@ function renderHistory() {
     <article class="card">
       <h2>${fmtDate(date)}</h2>
       <ul class="summary-list">${recs.map(r => `
-        <li><span>${escapeHtml(r.exercise)} ${badge(categoryOf(r.exercise))}<span class="location">📍 ${escapeHtml(r.location)}</span></span>
-            <span>${fmtKg(r.weight)} × ${r.reps} Wdh. ${progressTag(r)}</span></li>`).join('')}
+        <li class="h-row"><span class="h-name">${escapeHtml(r.exercise)}</span>
+            <span class="h-meta">${badge(categoryOf(r.exercise))}<span class="location">📍 ${escapeHtml(r.location)}</span></span>
+            <span class="h-val">${fmtKg(r.weight)} × ${r.reps} Wdh.</span><span class="h-tag">${progressTag(r)}</span></li>`).join('')}
       </ul>
     </article>`).join('');
 }

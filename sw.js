@@ -1,5 +1,5 @@
 ﻿// Einfacher Offline-Cache. Bei Ã„nderungen an der App die Versionsnummer erhÃ¶hen.
-const CACHE = 'trainings-logbuch-v36';
+const CACHE = 'trainings-logbuch-v37';
 const FILES = ['./', './index.html', './style.css', './app.js', './manifest.json', './icon.svg',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 

@@ -273,6 +273,22 @@ table.sets td:last-child { text-align: right; width: 40px; }
 }
 .summary-list li span:last-child { color: var(--text); font-weight: 600; white-space: nowrap; }
 .summary-list .cmp { margin-left: 6px; font-size: .75rem; }
+/* Verlauf-Zeile: Name | Bereich + Ort | Wert | Hinweis – am Handy zweizeilig, Name immer in einer Zeile */
+.summary-list li.h-row { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 4px 8px; }
+.h-tag { white-space: nowrap; text-align: right; }
+.h-tag .cmp { margin-left: 0; }
+.h-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.h-meta { display: flex; align-items: center; gap: 0; min-width: 0; white-space: nowrap; }
+.h-meta .badge { margin-left: 0; }
+.summary-list li.h-row .h-val { color: var(--text); font-weight: 600; white-space: nowrap; text-align: right; }
+.summary-list li.h-row .h-meta { color: inherit; font-weight: inherit; }
+@media (max-width: 640px) {
+  .summary-list li.h-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name val" "meta tag"; }
+  .h-name { grid-area: name; font-weight: 600; }
+  .h-meta { grid-area: meta; overflow: hidden; }
+  .h-val { grid-area: val; }
+  .h-tag { grid-area: tag; }
+}
 
 
 /* ---------- Körpergewicht ---------- */
