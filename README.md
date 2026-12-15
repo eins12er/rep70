@@ -9,8 +9,8 @@
 Rep 70 ist für ein ganz bestimmtes Training gebaut:
 
 - **Ein Satz pro Übung**
-- **Leichtes Gewicht**, viele Wiederholungen – bis maximal **70**
-- Sind **70 Wiederholungen** geschafft, wird das **Gewicht erhöht**
+- **Leichtes Gewicht**, viele Wiederholungen – Ziel sind **70** (in der App einstellbar)
+- Ist das **Ziel** geschafft, wird das **Gewicht erhöht**
 - Gespeichert werden **nur Bestleistungen** mit Datum, keine einzelnen Trainingseinheiten
 
 **Nicht geeignet** für klassische Trainingspläne mit mehreren Sätzen, Satzpausen,
@@ -37,14 +37,24 @@ Die vollständige Methode mit allen Details findest du im Buch des Autors.
 
 ## Funktionen
 
-- **Bestleistungen** je Übung und Trainingsort, mit Fortschrittsbalken bis 70 und
-  Motivationssprüchen ab 50 Wiederholungen
+**Training**
+- **Bestleistungen** je Übung und Trainingsort, mit Fortschrittsbalken bis zum Ziel
+- **Ziel-Wiederholungen** einstellbar, Standard ist 70
+- **Motivationssprüche**, ab der Hälfte des Ziels alle 5 % ein neuer
 - **Bereiche:** Unterkörper, Brust, Rücken, Schultern, Oberarme
-- **Mehrere Trainingsorte** (verschiedene Geräte = getrennte Bestleistungen)
+- **Mehrere Trainingsorte**, frei anlegbar (verschiedene Geräte = getrennte Bestleistungen)
 - **Verlauf** aller Verbesserungen, filterbar nach Ort, Bereich und Übung
-- **Körpergewicht** mit Verlaufsdiagramm und Zielgewicht
+
+**Körpergewicht**
+- Verlaufsdiagramm, Zielgewicht und **BMI**
+
+**Design**
+- **9 Designs:** Glut, Ozean, Neon, Pink, Eisen, Papier, Siebziger, Comic und Edelgold
+- Jedes Design in **hell und dunkel**
+
+**Daten**
 - **Export / Import** als Sicherungsdatei
-- Helles und dunkles Design, funktioniert **offline**
+- Funktioniert **offline**
 
 ## Installation am Handy (Android)
 
@@ -57,7 +67,8 @@ Am PC funktioniert die Seite genauso im Browser.
 ## Datenschutz
 
 Alle Eingaben bleiben **ausschließlich auf deinem Gerät** (im Browser-Speicher).
-Es gibt kein Konto, keinen Server, keine Cookies und kein Tracking.
+Es gibt kein Konto, keine Cookies und kein Tracking.
+Beim Öffnen der Seite verarbeitet GitHub als Anbieter technische Daten wie die IP-Adresse.
 Wer das Gerät oder den Browser wechselt, nimmt seine Daten per **Export/Import** mit.
 
 ## Technik

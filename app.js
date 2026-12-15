@@ -9,8 +9,8 @@
 
 const STORAGE_KEY = 'trainings-logbuch-v1';
 // Versionsnummer: bei jeder veröffentlichten Änderung erhöhen (auch CACHE in sw.js)
-const APP_VERSION = '1.2.0';
-const APP_DATE = '2026-11-29';
+const APP_VERSION = '1.6.0';
+const APP_DATE = '2026-12-15';
 // Impressum (Offenlegung § 25 MedienG) – leere Felder werden nicht angezeigt
 const IMPRESSUM = {
   name: 'Andreas Lorber',
@@ -74,6 +74,7 @@ function migrate(data) {
       .filter(e => e && Number(e.kg) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(e.date))
       .map(e => ({ ...e, id: e.id || uid(), kg: Number(e.kg) })),
     targetWeight: data.targetWeight > 0 ? data.targetWeight : undefined,
+    height: data.height >= 100 && data.height <= 250 ? Number(data.height) : undefined, // Körpergröße in cm
     locations: Array.isArray(data.locations) ? data.locations.filter(l => typeof l === 'string' && l.trim()) : [...LOCATIONS],
     lastLocation: data.lastLocation,
     lastExport: data.lastExport,
@@ -176,15 +177,59 @@ const badge = c => c ? `<span class="badge ${catClass(c)}">${c}</span>` : '';
 
 let db = load();
 
-/* ---------- Design hell/dunkel ---------- */
+/* ---------- Design: Farbwelt (Reiter Design) und hell/dunkel ---------- */
+// Farben und Formen stehen in style.css unter [data-design="…"].
+// bar = Farbe der Handy-Statusleiste (hell), sparks = Funkeln beim Start
+const DESIGNS = [
+  { id: 'glut', name: 'Glut', info: 'Orange, das Original', bar: '#ff5e3a', sparks: ['#ffd27a', '#ffffff', '#ffb02e', '#ff8a5c'] },
+  { id: 'ozean', name: 'Ozean', info: 'Blau und Türkis, weich', bar: '#1768c9', sparks: ['#7cc9ff', '#ffffff', '#2dd4bf', '#4db5f5'] },
+  { id: 'neon', name: 'Neon', info: 'Violett und Pink, leuchtend', bar: '#7c3aed', sparks: ['#d07bff', '#ffffff', '#ff5fc4', '#a97bff'] },
+  { id: 'pink', name: 'Pink', info: 'Knallpink mit Glitzer', bar: '#d61a7c', sparks: ['#ff6cb8', '#ffffff', '#ffb0da', '#ffd9ec'] },
+  { id: 'eisen', name: 'Eisen', info: 'Graphit und Gelb, kantig', bar: '#facc15', sparks: ['#facc15', '#ffffff', '#ffe066', '#c4c7cc'] },
+  { id: 'papier', name: 'Papier', info: 'Wie ein Trainingsbuch', bar: '#9b2c2c', sparks: ['#d97766', '#f0c36a', '#e9978a', '#c9a45c'] },
+  { id: 'siebziger', name: 'Siebziger', info: 'Braun, Orange und Senf', bar: '#b8470e', sparks: ['#e39a1c', '#f07a3a', '#5fc6bb', '#f8e8cb'] },
+  { id: 'comic', name: 'Comic', info: 'Bunt mit dicken Umrissen', bar: '#d41c1c', sparks: ['#ffe04d', '#ffffff', '#ff5a5a', '#5a9bff'] },
+  { id: 'edelgold', name: 'Edelgold', info: 'Schwarz und Gold, elegant', bar: '#14120e', sparks: ['#f6e2a0', '#ffffff', '#d4a73a', '#e6c062'] },
+];
+const rootEl = document.documentElement;
+if (!DESIGNS.some(d => d.id === rootEl.dataset.design)) rootEl.dataset.design = DESIGNS[0].id;
+const currentDesign = () => DESIGNS.find(d => d.id === rootEl.dataset.design);
+
+const designGrid = document.getElementById('design-grid');
+designGrid.innerHTML = DESIGNS.map(d => `
+  <label class="design-opt">
+    <input type="radio" name="design" value="${d.id}"${d.id === rootEl.dataset.design ? ' checked' : ''}>
+    <div class="design-box">
+      <div class="dp" data-design="${d.id}" aria-hidden="true">
+        <div class="dp-logo">Rep <span class="logo-num">70</span></div>
+        <div class="dp-card"><div class="dp-val">20 kg × 55</div><div class="dp-bar"><i></i></div><span class="dp-btn">Speichern</span></div>
+      </div>
+      <div class="design-info"><div class="design-name">${d.name}<span class="on">✓ aktiv</span></div><div class="muted">${d.info}</div></div>
+    </div>
+  </label>`).join('');
+
+// Vorschauen und Statusleiste an die aktuelle Wahl anpassen
+function syncDesign() {
+  const t = rootEl.dataset.theme;
+  designGrid.querySelectorAll('.dp').forEach(p => { p.dataset.theme = t; });
+  document.querySelector('meta[name="theme-color"]').content =
+    t === 'dark' ? getComputedStyle(rootEl).getPropertyValue('--card').trim() : currentDesign().bar;
+}
+designGrid.addEventListener('change', ev => {
+  rootEl.dataset.design = ev.target.value;
+  localStorage.setItem('trainings-design', ev.target.value);
+  syncDesign();
+});
+
 const themeToggle = document.getElementById('theme-toggle');
-themeToggle.checked = document.documentElement.dataset.theme === 'dark';
+themeToggle.checked = rootEl.dataset.theme === 'dark';
 themeToggle.addEventListener('change', () => {
   const t = themeToggle.checked ? 'dark' : 'light';
-  document.documentElement.dataset.theme = t;
+  rootEl.dataset.theme = t;
   localStorage.setItem('trainings-theme', t);
-  document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#141922' : '#ff5e3a';
+  syncDesign();
 });
+syncDesign();
 
 /* ---------- Navigation ---------- */
 const $ = sel => document.querySelector(sel);
@@ -272,25 +317,30 @@ addForm.addEventListener('submit', ev => {
   render();
 });
 
-// Motivationsspruch in 5er-Schritten ab 50 Wdh. (bezogen auf das Ziel: Ziel−20, −15, −10, −5)
+// Motivationssprüche in 5-%-Schritten ab 50 % der Ziel-Wiederholungen ({ziel} = Ziel, z. B. 70)
 const MOTIVATION = [
-  '💪 Die 50 geknackt – jetzt beginnt der Endspurt!',
-  '🔥 Über 55 – das Brennen heißt: es wirkt. Dranbleiben!',
-  '⚡ 60 plus – nur noch eine Handvoll bis zum Ziel!',
-  '🚀 Fast geschafft – die 70 ist zum Greifen nah!',
+  '💪 50 % – die Hälfte ist geschafft, ab jetzt geht es Richtung Ziel!',      // 50 %
+  '👊 55 % – mehr als die Hälfte liegt hinter dir. Weiter so!',               // 55 %
+  '🌱 60 % – du wirst stärker, Training für Training!',                       // 60 %
+  '🎯 65 % – rund zwei Drittel. Das Ziel rückt näher!',                       // 65 %
+  '🔥 70 % – das Brennen heißt: es wirkt. Dranbleiben!',                      // 70 %
+  '⭐ 75 % – drei Viertel geschafft, jetzt beginnt der Endspurt!',            // 75 %
+  '⚡ 80 % – starke Leistung, jetzt nicht nachlassen!',                       // 80 %
+  '🦾 85 % – jede weitere Wiederholung zählt doppelt!',                       // 85 %
+  '🚀 90 % – die {ziel} ist zum Greifen nah!',                                // 90 %
+  '🏁 95 % – nur noch ein Hauch. Beim nächsten Mal fällt die {ziel}!',        // 95 %
 ];
-// Unter 50 (Ziel−20): ein Spruch fürs Aufbauen
-const MOTIVATION_START = '🏋️ Jede Wiederholung zählt – Schritt für Schritt zur 70!';
+// Unter 50 %: ein Spruch fürs Aufbauen
+const MOTIVATION_START = '🏋️ Jede Wiederholung zählt – Schritt für Schritt zur {ziel}!';
 function motivationLevel(reps) {
   if (reps >= target()) return -1;
-  const step = Math.floor((reps - (target() - 20)) / 5);
-  if (step < 0) return 'start';
-  return step < MOTIVATION.length ? step : -1;
+  const step = Math.floor(reps * 20 / target()) - 10; // 20 Stufen zu je 5 %, Stufe 0 = 50 %
+  return step < 0 ? 'start' : step;
 }
 function motivation(reps) {
   const step = motivationLevel(reps);
-  if (step === 'start') return MOTIVATION_START.replace('70', target());
-  return step >= 0 ? MOTIVATION[step] : '';
+  if (step === -1) return '';
+  return (step === 'start' ? MOTIVATION_START : MOTIVATION[step]).replace('{ziel}', target());
 }
 
 // Bereichs-Auswahl: Alle | Unterkörper | Brust | Rücken | Schultern | Oberarme (mit Anzahl)
@@ -574,6 +624,24 @@ $('#bw-goal-clear').addEventListener('click', () => {
   fb.className = 'feedback'; fb.textContent = 'Ziel entfernt.';
   renderBodyweight();
 });
+// Körpergröße (für den BMI)
+$('#bw-height-form').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const v = parseFloat(ev.target.height.value);
+  const fb = $('#bw-height-feedback');
+  if (!(v >= 100 && v <= 250)) { fb.className = 'feedback warn'; fb.textContent = 'Bitte die Größe in cm eingeben, z. B. 180.'; return; }
+  db.height = v;
+  save();
+  fb.className = 'feedback ok'; fb.textContent = `Größe ${v.toLocaleString('de-DE')} cm gespeichert.`;
+  renderBodyweight();
+});
+// Kennzahl BMI = kg / m², Einteilung für Erwachsene nach WHO
+function bmiTile(cur) {
+  if (!db.height) return '<div class="stat"><div class="label">BMI</div><div class="value">–</div><div class="sub">Körpergröße eintragen</div></div>';
+  const bmi = Math.round(cur.kg / (db.height / 100) ** 2 * 10) / 10; // Einteilung passend zum angezeigten Wert
+  const level = bmi < 18.5 ? 'Untergewicht' : bmi < 25 ? 'Normalgewicht' : bmi < 30 ? 'Übergewicht' : 'Adipositas';
+  return `<div class="stat"><div class="label">BMI</div><div class="value">${fmtW(bmi)}</div><div class="sub">${level}</div></div>`;
+}
 // Kennzahl „Bis zum Ziel“ – erkennt selbst, ob ab- oder zugenommen werden soll
 function goalTile(cur) {
   const g = db.targetWeight;
@@ -611,11 +679,15 @@ function renderBodyweight() {
       <div class="stat"><div class="label">Aktuell</div><div class="value">${fmtW(cur.kg)} kg</div><div class="sub">${fmtDate(cur.date)}</div></div>
       <div class="stat"><div class="label">Veränderung im Zeitraum</div><div class="value">${list.length > 1 ? fmtDiff(d) : '–'}</div><div class="sub">seit ${fmtDate(first.date)}</div></div>
       <div class="stat"><div class="label">Spanne im Zeitraum</div><div class="value">${fmtW(min)}–${fmtW(max)}</div><div class="sub">kg, ${list.length} Einträge</div></div>
+      ${bmiTile(cur)}
       ${goalTile(cur)}`;
   }
   const goalInput = $('#bw-goal-form').goal;
   if (document.activeElement !== goalInput) goalInput.value = db.targetWeight ?? '';
   $('#bw-goal-clear').style.display = db.targetWeight ? '' : 'none';
+  const heightInput = $('#bw-height-form').height;
+  if (document.activeElement !== heightInput) heightInput.value = db.height ?? '';
+  $('#bmi-note').hidden = !(all.length && db.height);
 
   drawBwChart(list);
 
@@ -905,7 +977,7 @@ function playSplash() {
 
   // Leichtes Funkeln rund um das Logo
   const inner = splash.querySelector('.splash-inner');
-  const COLORS = ['#ffd27a', '#ffffff', '#ffb02e', '#ff8a5c'];
+  const COLORS = currentDesign().sparks;
   const sparkle = (x, y, size, extra = {}) => {
     const s = document.createElement('span');
     s.className = 'sparkle' + (extra.burst ? ' burst' : '');

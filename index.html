@@ -15,6 +15,8 @@
       var t = localStorage.getItem('trainings-theme');
       if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
       document.documentElement.dataset.theme = t;
+      var d = localStorage.getItem('trainings-design') || 'glut';
+      document.documentElement.dataset.design = d === 'minimal' ? 'edelgold' : d; // früherer Name
     })();
   </script>
 </head>
@@ -42,6 +44,7 @@
       <button class="tab" data-view="gewicht"><span class="tab-ico" aria-hidden="true">⚖️</span><span class="tab-long">Körpergewicht</span><span class="tab-short" aria-hidden="true">Gewicht</span></button>
       <button class="tab" data-view="verlauf"><span class="tab-ico" aria-hidden="true">📈</span><span class="tab-long">Verlauf</span><span class="tab-short" aria-hidden="true">Verlauf</span></button>
       <button class="tab" data-view="uebungen"><span class="tab-ico" aria-hidden="true">🏋️</span><span class="tab-long">Übungen</span><span class="tab-short" aria-hidden="true">Übungen</span></button>
+      <button class="tab" data-view="design"><span class="tab-ico" aria-hidden="true">🎨</span><span class="tab-long">Design</span><span class="tab-short" aria-hidden="true">Design</span></button>
       <button class="tab" data-view="daten"><span class="tab-ico" aria-hidden="true">💾</span><span class="tab-long">Daten</span><span class="tab-short" aria-hidden="true">Daten</span></button>
     </nav>
   </header>
@@ -119,7 +122,17 @@
         <p class="feedback" id="bw-goal-feedback"></p>
       </form>
 
+      <form id="bw-height-form" class="card row bw-form">
+        <label class="field">
+          <span>Körpergröße (cm)</span>
+          <input type="number" name="height" min="100" max="250" step="0.5" inputmode="decimal" placeholder="z. B. 180" required>
+        </label>
+        <button type="submit" class="btn">Größe speichern</button>
+        <p class="feedback" id="bw-height-feedback"></p>
+      </form>
+
       <div class="stat-grid" id="bw-stats"></div>
+      <p class="muted bmi-note" id="bmi-note" hidden>BMI-Einteilung für Erwachsene nach WHO. Der BMI unterscheidet nicht zwischen Muskeln und Fett – bei viel Muskelmasse fällt er höher aus.</p>
 
       <div class="range-row" id="bw-range" role="group" aria-label="Zeitraum">
         <button class="range-btn" data-range="30">30 Tage</button>
@@ -177,6 +190,11 @@
     </section>
 
     <!-- Daten -->
+    <section id="view-design" class="view">
+      <p class="muted design-intro">Tippe auf ein Design, es gilt sofort und bleibt gespeichert. Hell oder dunkel wählst du bei jedem Design oben mit dem Schieberegler.</p>
+      <fieldset class="design-grid" id="design-grid" aria-label="Design auswählen"></fieldset>
+    </section>
+
     <section id="view-daten" class="view">
       <div class="card">
         <h2>Trainingsorte</h2>
