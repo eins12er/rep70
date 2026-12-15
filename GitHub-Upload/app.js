@@ -9,7 +9,7 @@
 
 const STORAGE_KEY = 'trainings-logbuch-v1';
 // Versionsnummer: bei jeder veröffentlichten Änderung erhöhen (auch CACHE in sw.js)
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 const APP_DATE = '2026-12-15';
 // Impressum (Offenlegung § 25 MedienG) – leere Felder werden nicht angezeigt
 const IMPRESSUM = {
@@ -189,7 +189,7 @@ const DESIGNS = [
   { id: 'papier', name: 'Papier', info: 'Wie ein Trainingsbuch', bar: '#9b2c2c', sparks: ['#d97766', '#f0c36a', '#e9978a', '#c9a45c'] },
   { id: 'siebziger', name: 'Siebziger', info: 'Braun, Orange und Senf', bar: '#b8470e', sparks: ['#e39a1c', '#f07a3a', '#5fc6bb', '#f8e8cb'] },
   { id: 'comic', name: 'Comic', info: 'Bunt mit dicken Umrissen', bar: '#d41c1c', sparks: ['#ffe04d', '#ffffff', '#ff5a5a', '#5a9bff'] },
-  { id: 'minimal', name: 'Minimal', info: 'Schwarz-Weiß, ruhig', bar: '#ffffff', sparks: ['#bbbbbb', '#ffffff', '#888888', '#dddddd'] },
+  { id: 'edelgold', name: 'Edelgold', info: 'Schwarz und Gold, elegant', bar: '#14120e', sparks: ['#f6e2a0', '#ffffff', '#d4a73a', '#e6c062'] },
 ];
 const rootEl = document.documentElement;
 if (!DESIGNS.some(d => d.id === rootEl.dataset.design)) rootEl.dataset.design = DESIGNS[0].id;
@@ -317,25 +317,30 @@ addForm.addEventListener('submit', ev => {
   render();
 });
 
-// Motivationsspruch in 5er-Schritten ab 50 Wdh. (bezogen auf das Ziel: Ziel−20, −15, −10, −5)
+// Motivationssprüche in 5-%-Schritten ab 50 % der Ziel-Wiederholungen ({ziel} = Ziel, z. B. 70)
 const MOTIVATION = [
-  '💪 Die 50 geknackt – jetzt beginnt der Endspurt!',
-  '🔥 Über 55 – das Brennen heißt: es wirkt. Dranbleiben!',
-  '⚡ 60 plus – nur noch eine Handvoll bis zum Ziel!',
-  '🚀 Fast geschafft – die 70 ist zum Greifen nah!',
+  '💪 50 % – die Hälfte ist geschafft, ab jetzt geht es Richtung Ziel!',      // 50 %
+  '👊 55 % – mehr als die Hälfte liegt hinter dir. Weiter so!',               // 55 %
+  '🌱 60 % – du wirst stärker, Training für Training!',                       // 60 %
+  '🎯 65 % – rund zwei Drittel. Das Ziel rückt näher!',                       // 65 %
+  '🔥 70 % – das Brennen heißt: es wirkt. Dranbleiben!',                      // 70 %
+  '⭐ 75 % – drei Viertel geschafft, jetzt beginnt der Endspurt!',            // 75 %
+  '⚡ 80 % – starke Leistung, jetzt nicht nachlassen!',                       // 80 %
+  '🦾 85 % – jede weitere Wiederholung zählt doppelt!',                       // 85 %
+  '🚀 90 % – die {ziel} ist zum Greifen nah!',                                // 90 %
+  '🏁 95 % – nur noch ein Hauch. Beim nächsten Mal fällt die {ziel}!',        // 95 %
 ];
-// Unter 50 (Ziel−20): ein Spruch fürs Aufbauen
-const MOTIVATION_START = '🏋️ Jede Wiederholung zählt – Schritt für Schritt zur 70!';
+// Unter 50 %: ein Spruch fürs Aufbauen
+const MOTIVATION_START = '🏋️ Jede Wiederholung zählt – Schritt für Schritt zur {ziel}!';
 function motivationLevel(reps) {
   if (reps >= target()) return -1;
-  const step = Math.floor((reps - (target() - 20)) / 5);
-  if (step < 0) return 'start';
-  return step < MOTIVATION.length ? step : -1;
+  const step = Math.floor(reps * 20 / target()) - 10; // 20 Stufen zu je 5 %, Stufe 0 = 50 %
+  return step < 0 ? 'start' : step;
 }
 function motivation(reps) {
   const step = motivationLevel(reps);
-  if (step === 'start') return MOTIVATION_START.replace('70', target());
-  return step >= 0 ? MOTIVATION[step] : '';
+  if (step === -1) return '';
+  return (step === 'start' ? MOTIVATION_START : MOTIVATION[step]).replace('{ziel}', target());
 }
 
 // Bereichs-Auswahl: Alle | Unterkörper | Brust | Rücken | Schultern | Oberarme (mit Anzahl)

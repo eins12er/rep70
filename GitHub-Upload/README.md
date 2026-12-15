@@ -38,7 +38,7 @@ Die vollständige Methode mit allen Details findest du im Buch des Autors.
 ## Funktionen
 
 - **Bestleistungen** je Übung und Trainingsort, mit Fortschrittsbalken bis 70 und
-  Motivationssprüchen ab 50 Wiederholungen
+  Motivationssprüchen in 5-%-Schritten ab der Hälfte des Ziels
 - **Bereiche:** Unterkörper, Brust, Rücken, Schultern, Oberarme
 - **Mehrere Trainingsorte** (verschiedene Geräte = getrennte Bestleistungen)
 - **Verlauf** aller Verbesserungen, filterbar nach Ort, Bereich und Übung
