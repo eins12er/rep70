@@ -9,8 +9,8 @@
 
 const STORAGE_KEY = 'trainings-logbuch-v1';
 // Versionsnummer: bei jeder veröffentlichten Änderung erhöhen (auch CACHE in sw.js)
-const APP_VERSION = '1.6.0';
-const APP_DATE = '2026-12-15';
+const APP_VERSION = '1.7.1';
+const APP_DATE = '2026-12-22';
 // Impressum (Offenlegung § 25 MedienG) – leere Felder werden nicht angezeigt
 const IMPRESSUM = {
   name: 'Andreas Lorber',
@@ -78,6 +78,8 @@ function migrate(data) {
     locations: Array.isArray(data.locations) ? data.locations.filter(l => typeof l === 'string' && l.trim()) : [...LOCATIONS],
     lastLocation: data.lastLocation,
     lastExport: data.lastExport,
+    lastExportCount: data.lastExportCount, // Zahl der Einträge bei der letzten Sicherung
+    backupSnooze: data.backupSnooze,       // Erinnerung an die Sicherung ruht bis zu diesem Tag
     bestCategory: data.bestCategory || '',
     historyCategory: data.historyCategory || '',
     targetReps: data.targetReps || DEFAULT_TARGET,
@@ -297,7 +299,22 @@ function fillDatalist() {
   $('#exercise-list').innerHTML = suggestionsFor(categoryInput.value).map(n => `<option value="${escapeHtml(n)}">`).join('');
 }
 
+// Leeres Gewichtsfeld bei einer Übung, die sonst mit Gewicht läuft: nachfragen statt „ohne Gewicht“ speichern.
+// Wer wirklich ohne Gewicht trainiert hat, trägt 0 ein. Rückgabe: true = Gewicht fehlt
+function weightMissing(input, cur, feedback) {
+  if (input.value.trim() !== '' || !cur || !(cur.weight > 0)) return false;
+  feedback.className = 'feedback warn';
+  feedback.textContent = `Nicht gespeichert: Bitte das Gewicht eintragen (zuletzt ${fmtKg(cur.weight)}). Ohne Gewicht trainiert? Dann 0 eingeben.`;
+  input.focus();
+  return true;
+}
+
 const addForm = $('#add-exercise-form');
+const addFeedback = $('#add-feedback');
+const clearAddFeedback = () => { addFeedback.className = 'feedback'; addFeedback.textContent = ''; };
+addForm.addEventListener('input', clearAddFeedback);
+$('#add-card').addEventListener('toggle', clearAddFeedback);
+locationInput.addEventListener('change', clearAddFeedback); // Meldung gilt nur für den Ort, an dem sie entstand
 addForm.date.value = todayISO();
 addForm.addEventListener('submit', ev => {
   ev.preventDefault();
@@ -307,9 +324,15 @@ addForm.addEventListener('submit', ev => {
   const known = allExercises().find(x => same(x, name))
     || CATEGORIES.flatMap(c => DEFAULT_EXERCISES[c]).find(x => same(x, name));
   const exercise = known || name;
-  setCategory(exercise, categoryInput.value);
+  if (weightMissing(addForm.weight, currentRecord(exercise, locationInput.value), addFeedback)) return;
   const weight = parseFloat(addForm.weight.value) || 0;
-  applyRecord(db.records, exercise, locationInput.value, weight, reps, addForm.date.value);
+  const res = applyRecord(db.records, exercise, locationInput.value, weight, reps, addForm.date.value);
+  if (res.result === 'none') { // Eingaben stehen lassen und sagen, warum nichts gespeichert wurde
+    addFeedback.className = 'feedback warn';
+    addFeedback.textContent = `Nicht gespeichert: ${exercise} gibt es hier schon, mit ${fmtKg(weight)} stehen ${res.record.reps} Wdh. (${fmtDate(res.record.date)}).`;
+    return;
+  }
+  setCategory(exercise, categoryInput.value);
   save();
   addForm.reset();
   addForm.date.value = todayISO();
@@ -413,11 +436,12 @@ function renderBest() {
       form.date.value = todayISO();
       if (done) form.weight.placeholder = `> ${cur.weight}`;
       const feedback = node.querySelector('.feedback');
+      form.addEventListener('input', () => { feedback.className = 'feedback'; feedback.textContent = ''; });
       form.addEventListener('submit', ev => {
         ev.preventDefault();
         const reps = parseInt(form.reps.value, 10);
         const weight = parseFloat(form.weight.value) || 0;
-        if (!(reps > 0)) return;
+        if (!(reps > 0) || weightMissing(form.weight, cur, feedback)) return;
         const res = applyRecord(db.records, name, location, weight, reps, form.date.value);
         if (res.result === 'none') {
           feedback.className = 'feedback warn';
@@ -827,16 +851,58 @@ window.addEventListener('resize', () => {
 });
 
 /* ---------- Daten ---------- */
-$('#export-btn').addEventListener('click', () => {
+function exportData() {
+  // vor dem Schreiben setzen, damit die Angaben auch in der Sicherungsdatei stehen
+  db.lastExport = todayISO();
+  db.lastExportCount = entryCount();
+  delete db.backupSnooze;
+  save();
   const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `rep70-sicherung-${todayISO()}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  db.lastExport = todayISO();
-  save(); renderData();
+  render();
+}
+$('#export-btn').addEventListener('click', exportData);
+
+/* ---------- Schutz der Daten ---------- */
+const BACKUP_DAYS = 30;       // so alt darf die letzte Sicherung sein
+const BACKUP_SNOOZE_DAYS = 7; // „Später“ verschiebt die Erinnerung
+const BACKUP_MIN_ENTRIES = 5; // ohne bisherige Sicherung erst ab so vielen Einträgen erinnern
+function entryCount() { return db.records.length + db.bodyweight.length; }
+const daysSince = iso => Math.round((new Date(todayISO() + 'T00:00:00') - new Date(iso + 'T00:00:00')) / 86400000);
+function backupReminder() {
+  const n = entryCount();
+  if (!n || (db.backupSnooze && todayISO() < db.backupSnooze)) return '';
+  if (!db.lastExport) return n >= BACKUP_MIN_ENTRIES ? 'Deine Einträge gibt es bisher nur auf diesem Gerät.' : '';
+  const days = daysSince(db.lastExport);
+  // nur erinnern, wenn seither etwas dazugekommen (oder weggefallen) ist
+  return days >= BACKUP_DAYS && n !== db.lastExportCount ? `Die letzte ist ${days} Tage alt, seither hat sich etwas geändert.` : '';
+}
+function renderBackupNotice(view) {
+  const text = view === 'best' ? backupReminder() : '';
+  $('#backup-notice').hidden = !text;
+  $('#backup-text').textContent = text;
+}
+$('#backup-now').addEventListener('click', exportData);
+$('#backup-later').addEventListener('click', () => {
+  const d = new Date();
+  d.setDate(d.getDate() + BACKUP_SNOOZE_DAYS);
+  db.backupSnooze = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  save(); render();
 });
+// Browser bitten, die Daten auch bei vollem Gerätespeicher zu behalten
+async function protectStorage() {
+  if (!navigator.storage?.persist) return;
+  try {
+    const kept = await navigator.storage.persisted() || (entryCount() > 0 && await navigator.storage.persist());
+    $('#persist-info').textContent = kept
+      ? '🔒 Dauerhafter Speicher ist aktiv: Der Browser löscht deine Daten nicht von selbst.'
+      : 'Dauerhafter Speicher ist noch nicht aktiv. Installiere Rep 70 als App und sichere deine Daten regelmäßig.';
+  } catch (e) { /* nicht unterstützt: Erinnerung an die Sicherung genügt */ }
+}
 
 $('#import-file').addEventListener('change', async ev => {
   const file = ev.target.files[0];
@@ -937,6 +1003,7 @@ function render() {
   if (active === 'gewicht') renderBodyweight();
   if (active === 'uebungen') renderExercises();
   if (active === 'daten') renderData();
+  renderBackupNotice(active);
   refreshDates();
 }
 
@@ -957,6 +1024,7 @@ $('#footer-impressum').addEventListener('click', ev => {
 
 save(); // gespeicherten Stand ggf. ins neue Format überführen
 render();
+protectStorage();
 playSplash();
 
 /* ---------- Start-Animation: 0 → 70 hochzählen, Balken füllen, ausblenden ---------- */
@@ -1021,5 +1089,18 @@ function playSplash() {
 }
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Die App startet aus dem Speicher; neue Versionen lädt der Service Worker im Hintergrund.
+  // Danach nur melden, wenn wirklich eine andere Version bereitliegt als die laufende.
+  navigator.serviceWorker.addEventListener('controllerchange', async () => {
+    try {
+      const code = await (await fetch('app.js')).text();
+      const v = (code.match(/APP_VERSION = '([^']+)'/) || [])[1];
+      if (v && v !== APP_VERSION) $('#update-notice').hidden = false;
+    } catch (e) { /* offline: beim nächsten Start */ }
+  });
+  $('#update-reload').addEventListener('click', () => location.reload());
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    // App bleibt oft tagelang im Hintergrund offen → beim Zurückkehren nach Updates sehen
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
 }

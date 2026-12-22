@@ -54,7 +54,8 @@ Die vollständige Methode mit allen Details findest du im Buch des Autors.
 
 **Daten**
 - **Export / Import** als Sicherungsdatei
-- Funktioniert **offline**
+- **Erinnerung** an die Sicherung, wenn die letzte über 30 Tage her ist
+- Startet sofort und funktioniert **offline**
 
 ## Installation am Handy (Android)
 

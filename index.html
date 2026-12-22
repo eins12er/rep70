@@ -50,6 +50,17 @@
   </header>
 
   <main>
+    <!-- Hinweise: neue Version, Erinnerung an die Sicherung -->
+    <div class="card notice" id="update-notice" role="status" hidden>
+      <p><strong>Neue Version von Rep 70 ist da.</strong></p>
+      <button type="button" class="btn primary" id="update-reload">Neu laden</button>
+    </div>
+    <div class="card notice" id="backup-notice" hidden>
+      <p><strong>Zeit für eine Sicherung.</strong> <span id="backup-text"></span></p>
+      <button type="button" class="btn primary" id="backup-now">Jetzt sichern</button>
+      <button type="button" class="btn" id="backup-later">Später</button>
+    </div>
+
     <!-- Bestleistungen -->
     <section id="view-best" class="view active">
       <div class="row">
@@ -90,6 +101,7 @@
           </label>
           <button type="submit" class="btn primary">Speichern</button>
         </form>
+        <p class="feedback" id="add-feedback" role="status"></p>
       </details>
       <datalist id="exercise-list"></datalist>
 
@@ -221,6 +233,7 @@
           </label>
         </div>
         <p id="data-info" class="muted"></p>
+        <p id="persist-info" class="muted"></p>
       </div>
 
       <div class="card about" id="about">
