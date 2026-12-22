@@ -4,6 +4,13 @@
 
 👉 **App öffnen:** https://eins12er.github.io/rep70/
 
+<p align="center">
+  <img src="bild-bestleistungen.png" width="250" alt="Bestleistungen mit Fortschrittsbalken und Motivationsspruch">
+  <img src="bild-koerpergewicht.png" width="250" alt="Körpergewicht mit Kennzahlen, BMI und Diagramm im Design Edelgold">
+  <img src="bild-designs.png" width="250" alt="Auswahl der Designs">
+</p>
+<p align="center"><em>Bestleistungen · Körpergewicht · Designs (Beispieldaten)</em></p>
+
 ## Für wen ist Rep 70?
 
 Rep 70 ist für ein ganz bestimmtes Training gebaut:
@@ -64,6 +71,9 @@ Die vollständige Methode mit allen Details findest du im Buch des Autors.
 3. Rep 70 startet danach wie eine normale App – auch ohne Internet
 
 Am PC funktioniert die Seite genauso im Browser.
+
+**Updates** lädt Rep 70 selbst im Hintergrund. Ist eine neue Version bereit, erscheint oben der
+Knopf **„Neu laden“**. Deine Einträge bleiben dabei erhalten.
 
 ## Datenschutz
 
